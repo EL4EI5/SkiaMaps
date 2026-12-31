@@ -66,11 +66,7 @@ namespace SkiaMaps.ViewModels
             ? (string.IsNullOrWhiteSpace(_model.FolderName) ? "Layer" : _model.FolderName)
             : _model.LayerName;
 
-        public bool IsDynamic => _model.Kind == LayerKind.AirTargets;
-
-        public string Summary => _model.Kind == LayerKind.AirTargets
-            ? "Dynamic · simulated · 1 s tick"
-            : "Static shapefile · cached bitmap";
+        public string Summary => "Static shapefile · cached bitmap";
 
         public List<string> AvailableLabelFields { get; }
 

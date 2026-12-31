@@ -28,7 +28,8 @@ namespace SkiaMaps.Services
     /// <summary>
     /// Loads / creates / saves <c>Maps/maps.config.json</c>. At startup the config is reconciled
     /// against the shapefile folders found on disk: new folders receive default settings which
-    /// are immediately written to the JSON file; entries for removed folders are dropped.
+    /// are immediately written to the JSON file; entries for removed folders (and legacy
+    /// non-shapefile entries) are dropped.
     /// </summary>
     public sealed class MapsConfigService
     {
@@ -66,7 +67,7 @@ namespace SkiaMaps.Services
 
         /// <summary>
         /// Reads the JSON config (or creates a default one when missing/corrupt) and makes sure
-        /// every discovered shapefile folder has a settings entry plus the built-in Air Targets layer.
+        /// every discovered shapefile folder has a settings entry.
         /// </summary>
         public MapsConfig LoadOrCreate(IReadOnlyList<LayerFolderInfo> folders)
         {
@@ -157,6 +158,9 @@ namespace SkiaMaps.Services
                 !folders.Any(f => string.Equals(f.FolderName, l.FolderName, StringComparison.OrdinalIgnoreCase)));
             if (removed > 0) dirty = true;
 
+            // Drop legacy entries for the removed built-in demo layer (kept deserializable above).
+            if (config.Layers.RemoveAll(l => l.Kind != LayerKind.Shapefile) > 0) dirty = true;
+
             // Add default settings for newly discovered folders.
             int nextIndex = config.Layers.Count == 0 ? 0 : config.Layers.Max(l => l.LayerIndex) + 1;
             int paletteSlot = config.Layers.Count(l => l.Kind == LayerKind.Shapefile);
@@ -172,15 +176,6 @@ namespace SkiaMaps.Services
                     config.Layers.Add(CreateDefaultShapeLayer(folder, nextIndex++, paletteSlot++));
                     dirty = true;
                 }
-            }
-
-            // The built-in dynamic Air Targets layer always exists.
-            var airTargets = config.Layers.FirstOrDefault(l => l.Kind == LayerKind.AirTargets);
-            if (airTargets == null)
-            {
-                airTargets = CreateDefaultAirTargets(config.Layers.Count == 0 ? 0 : config.Layers.Max(l => l.LayerIndex) + 1);
-                config.Layers.Add(airTargets);
-                dirty = true;
             }
 
             if (!string.IsNullOrWhiteSpace(config.MapSettings.FontFamily) == false)
@@ -234,23 +229,6 @@ namespace SkiaMaps.Services
                 FillColor = fill,
                 BorderColor = border,
                 Thickness = 1.0
-            };
-        }
-
-        private static LayerSettings CreateDefaultAirTargets(int index)
-        {
-            return new LayerSettings
-            {
-                Kind = LayerKind.AirTargets,
-                LayerName = "Air Targets",
-                FolderName = string.Empty,
-                LayerIndex = index,
-                ShowLayer = true,
-                ShowLabel = true,
-                LabelField = "Callsign",
-                FillColor = "#E53935",
-                BorderColor = "#FFFFFF",
-                Thickness = 1.5
             };
         }
 

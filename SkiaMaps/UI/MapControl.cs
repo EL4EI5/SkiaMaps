@@ -35,7 +35,7 @@ namespace SkiaMaps.Maps
     /// High-performance SkiaSharp map control.
     ///  - loads every shapefile folder under the maps root and reconciles maps.config.json;
     ///  - draws all static layers into a cached SKImage (rebuilt only on pan / zoom / resize / settings change);
-    ///  - draws dynamic layers (Air Targets, 1 s tick) on top of the cached image every frame;
+    ///  - draws dynamic layers on top of the cached image every frame;
     ///  - exposes pixel / world / lat-lng conversions for custom MapLayer implementations.
     /// </summary>
     public sealed class MapControl : Control
@@ -45,6 +45,7 @@ namespace SkiaMaps.Maps
         private const double MaxMetersPerPixel = 250000.0;
         private const double ZoomWheelStep = 1.25;
         private const double DragThresholdPixels = 3.0;
+        private const double DynamicTickSeconds = 1.0;
 
         // Avalonia invokes ICustomDrawOperation.Render on its render thread, while layers,
         // paints, settings, the view matrix and animated targets are mutated on the UI thread.
@@ -328,10 +329,6 @@ namespace SkiaMaps.Maps
                         _layers.Add(new ShapeLayer(result.Shapefile, folderName, this, settings));
                     }
 
-                    var airSettings = Config.Layers.FirstOrDefault(l => l.Kind == LayerKind.AirTargets);
-                    if (airSettings != null)
-                        _layers.Add(new AirTargetsLayer(this, airSettings));
-
                     RefreshLayerLists();
                     ComputeWorldBounds();
 
@@ -350,7 +347,13 @@ namespace SkiaMaps.Maps
                 StartTimer();
 
                 int skipped = results.Length - validResults.Count;
-                string message = $"Loaded {staticCount} shapefile layers + {dynamicCount} dynamic layer in {stopwatch.ElapsedMilliseconds} ms";
+                string layersText = $"{staticCount} shapefile layer{(staticCount == 1 ? string.Empty : "s")}";
+                if (dynamicCount > 0)
+                {
+                    layersText += $" + {dynamicCount} dynamic layer{(dynamicCount == 1 ? string.Empty : "s")}";
+                }
+
+                string message = $"Loaded {layersText} in {stopwatch.ElapsedMilliseconds} ms";
                 if (skipped > 0) message += $" ({skipped} folder(s) skipped)";
                 StatusChanged?.Invoke(message);
 
@@ -445,7 +448,7 @@ namespace SkiaMaps.Maps
         {
             if (_timer == null)
             {
-                _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(AirTargetsLayer.UpdateIntervalSeconds) };
+                _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(DynamicTickSeconds) };
                 _timer.Tick += OnTimerTick;
             }
             _lastTickUtc = DateTime.UtcNow;
@@ -463,7 +466,7 @@ namespace SkiaMaps.Maps
             double dt = (now - _lastTickUtc).TotalSeconds;
             _lastTickUtc = now;
             if (dt <= 0) return;
-            if (dt > 2.0) dt = AirTargetsLayer.UpdateIntervalSeconds;
+            if (dt > 2.0) dt = DynamicTickSeconds;
 
             bool anyVisibleDynamic = false;
             lock (_sync)

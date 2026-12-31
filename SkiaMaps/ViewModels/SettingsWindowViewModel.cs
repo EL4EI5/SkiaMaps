@@ -35,8 +35,6 @@ namespace SkiaMaps.ViewModels
                 IEnumerable<string> columns;
                 if (layer is ShapeLayer shapeLayer)
                     columns = shapeLayer.Shapefile.Columns;
-                else if (layer is AirTargetsLayer)
-                    columns = new[] { "Callsign" };
                 else
                     columns = Array.Empty<string>();
 

@@ -76,10 +76,6 @@
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <TextBlock Text="{Binding LayerName}" FontWeight="SemiBold" FontSize="14"
                                Foreground="#111827" VerticalAlignment="Center"/>
-                    <Border Background="#EEF2FF" CornerRadius="4" Padding="6,1" VerticalAlignment="Center"
-                            IsVisible="{Binding IsDynamic}">
-                      <TextBlock Text="Dynamic · 1s" FontSize="11" Foreground="#4338CA"/>
-                    </Border>
                     <TextBlock Text="{Binding Summary}" FontSize="11" Foreground="#6B7280" VerticalAlignment="Center"/>
                   </StackPanel>
                   <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">

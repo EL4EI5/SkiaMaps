@@ -10,6 +10,8 @@ namespace SkiaMaps.Maps
     public enum LayerKind
     {
         Shapefile,
+
+        /// <summary>Legacy value kept so older configs still deserialize; reconcile drops these entries.</summary>
         AirTargets
     }
 
