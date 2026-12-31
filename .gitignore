@@ -1,0 +1,15 @@
+# Build outputs
+bin/
+obj/
+.vs/
+
+# Map data — kept local, never committed
+Maps/
+*.shp
+*.shx
+*.dbf
+*.prj
+
+# User-specific files
+*.user
+*.suo
